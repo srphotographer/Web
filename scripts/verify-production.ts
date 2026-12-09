@@ -6,7 +6,7 @@ import {
   buildStudioExportPrefix,
   calculateQuotationFinancials,
   derivePaymentStatus
-} from '../src/utils/quotationCalculations.ts';
+} from '../src/utils/quotationCalculations.js';
 
 const ROOT = process.cwd();
 
@@ -24,7 +24,7 @@ function scanForFabricatedData() {
     /SR_Photography_Quotation/
   ];
 
-  const scanDirs = ['src', 'public', 'server.ts', 'index.html'];
+  const scanDirs = ['src', 'api', 'public', 'server.ts', 'index.html'];
   const matches: string[] = [];
 
   function walk(target: string) {

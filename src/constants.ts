@@ -1,4 +1,4 @@
-import { StudioProfile } from './types';
+import type { StudioProfile } from './types.js';
 
 export const EVENT_TYPES = [
   'Wedding Ceremony',

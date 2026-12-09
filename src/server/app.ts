@@ -3,19 +3,21 @@ import express, { Request, Response, NextFunction, Express } from 'express';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { EMPTY_STUDIO_PROFILE } from '../constants';
-import { getSupabaseAdmin, getSupabaseAuthClient, getSupabaseEnv } from '../lib/supabaseServer';
-import { PhotographyService, Quotation, StudioProfile } from '../types';
+import { EMPTY_STUDIO_PROFILE } from '../constants.js';
+import { getSupabaseAdmin, getSupabaseAuthClient, getSupabaseEnv } from '../lib/supabaseServer.js';
+import type { PhotographyService, Quotation, StudioProfile } from '../types.js';
 import {
   calculateQuotationFinancials,
   derivePaymentStatus,
   VALID_BOOKING_STATUSES,
   VALID_DISCOUNT_TYPES,
   VALID_PAYMENT_STATUSES
-} from '../utils/quotationCalculations';
+} from '../utils/quotationCalculations.js';
 
-dotenv.config({ path: '.env.local' });
-dotenv.config();
+if (!process.env.VERCEL) {
+  dotenv.config({ path: '.env.local' });
+  dotenv.config();
+}
 
 const isProd = process.env.NODE_ENV === 'production';
 const ASSETS_BUCKET = 'studio-assets';
@@ -1341,6 +1343,16 @@ export function createStudioApp(options?: { port?: number }): Express {
       console.error('PUT /api/settings error:', err);
       return res.status(500).json({ error: err?.message || 'Failed to update studio settings' });
     }
+  });
+
+  // Ensure API middleware errors (e.g., invalid JSON body / payload too large) return JSON
+  app.use('/api', (err: any, _req: Request, res: Response, _next: NextFunction) => {
+    const status = typeof err?.status === 'number' ? err.status : 500;
+    console.error('API middleware error:', err);
+    return res.status(status).json({
+      success: false,
+      error: err?.message || 'Internal server error'
+    });
   });
 
   return app;

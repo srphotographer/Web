@@ -1,4 +1,4 @@
-import type { BookingStatus, PaymentStatus, QuotationFinancials } from '../types.ts';
+import type { BookingStatus, PaymentStatus, QuotationFinancials } from '../types.js';
 
 export const VALID_BOOKING_STATUSES: readonly BookingStatus[] = [
   'Quotation',

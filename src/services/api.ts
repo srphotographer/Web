@@ -114,12 +114,27 @@ async function authFetch(url: string, init: RequestInit = {}, retryOn401 = true)
   return res;
 }
 
+async function parseJsonSafe<T>(res: Response, fallbackMessage: string): Promise<T> {
+  const raw = await res.text();
+  if (!raw) {
+    throw new Error(`${fallbackMessage} (HTTP ${res.status})`);
+  }
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    const snippet = raw.replace(/\s+/g, ' ').trim().slice(0, 140);
+    throw new Error(`Server returned non-JSON response (HTTP ${res.status}): ${snippet || fallbackMessage}`);
+  }
+}
+
 async function parseErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
-    const body = await res.json();
+    const raw = await res.text();
+    if (!raw) return `${fallback} (HTTP ${res.status})`;
+    const body = JSON.parse(raw);
     return body?.error || body?.message || fallback;
   } catch {
-    return fallback;
+    return `${fallback} (HTTP ${res.status})`;
   }
 }
 
@@ -127,7 +142,7 @@ export const api = {
   // System & Public Branding
   async getHealth(): Promise<HealthStatus> {
     const res = await fetch('/api/health');
-    return await res.json();
+    return await parseJsonSafe<HealthStatus>(res, 'Health check failed');
   },
 
   async getBranding(): Promise<PublicBranding> {
@@ -135,12 +150,16 @@ export const api = {
     if (!res.ok) {
       return { businessName: '', tagline: '', logoDataUrl: undefined };
     }
-    return await res.json();
+    try {
+      return await parseJsonSafe<PublicBranding>(res, 'Failed to load branding');
+    } catch {
+      return { businessName: '', tagline: '', logoDataUrl: undefined };
+    }
   },
 
   async getAuthStatus(): Promise<AuthStatus> {
     const res = await fetch('/api/auth/status');
-    return await res.json();
+    return await parseJsonSafe<AuthStatus>(res, 'Auth status check failed');
   },
 
   // Quotations (Real Supabase PostgreSQL)
@@ -227,11 +246,18 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
     });
-    const data = await res.json();
-    if (res.ok && data.success && data.accessToken) {
+    const data = await parseJsonSafe<{
+      success: boolean;
+      message?: string;
+      user?: { id: string; email: string };
+      accessToken?: string;
+      refreshToken?: string;
+      expiresAt?: number;
+    }>(res, 'Admin setup failed');
+    if (res.ok && data.success && data.accessToken && data.user) {
       saveStoredSession({
         accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
+        refreshToken: data.refreshToken || '',
         expiresAt: data.expiresAt,
         user: data.user
       });
@@ -248,11 +274,18 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
     });
-    const data = await res.json();
-    if (res.ok && data.success && data.accessToken) {
+    const data = await parseJsonSafe<{
+      success: boolean;
+      message?: string;
+      user?: { id: string; email: string };
+      accessToken?: string;
+      refreshToken?: string;
+      expiresAt?: number;
+    }>(res, 'Sign in failed');
+    if (res.ok && data.success && data.accessToken && data.user) {
       saveStoredSession({
         accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
+        refreshToken: data.refreshToken || '',
         expiresAt: data.expiresAt,
         user: data.user
       });
@@ -273,6 +306,6 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ currentPassword, newPassword })
     });
-    return await res.json();
+    return await parseJsonSafe<{ success: boolean; message: string }>(res, 'Failed to update password');
   }
 };

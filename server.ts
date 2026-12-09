@@ -2,8 +2,8 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { getSupabaseEnv } from './src/lib/supabaseServer';
-import { cleanupExpiredDownloads, createStudioApp } from './src/server/app';
+import { getSupabaseEnv } from './src/lib/supabaseServer.js';
+import { cleanupExpiredDownloads, createStudioApp } from './src/server/app.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
